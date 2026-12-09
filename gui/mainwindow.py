@@ -105,6 +105,9 @@ class MainWindow(QMainWindow):
         self.sync_succeeded_at: QDateTime = QDateTime()
         self.manual_dialog: ManualDialog | None = None
         self.last_sync_changes: tuple[str, list, list[str]] | None = None
+        self.ui.de_paymentdate.blockSignals(True)
+        self.default_payment_date: QDate = QDate.currentDate()
+        self.ui.de_paymentdate.blockSignals(False)
 
         # Загрузка данных из БД: проверка файла, восстановление при необходимости, подключение
         self._load_database()
@@ -462,6 +465,7 @@ class MainWindow(QMainWindow):
         self.ui.pb_addpayment.clicked.connect(self.make_new_payment)
         self.ui.pb_editpayment.clicked.connect(self.edit_payment)
         self.ui.pb_deletepayment.clicked.connect(self.delete_payment)
+        self.ui.de_paymentdate.dateChanged.connect(lambda d: setattr(self, 'default_payment_date', d))
         # Сигналы тулбара
         self.ui.act_new.triggered.connect(lambda: self.open_event_dialog())
         self.ui.act_monthly.triggered.connect(self.open_monthly_dialog)
@@ -1184,7 +1188,7 @@ class MainWindow(QMainWindow):
             # Сумма платежа по умолчанию равна остатку
             self.ui.dsb_paymentsum.setValue(max(current_index.siblingAtColumn(Col.REMAINAMOUNT).data(LiabilityTableModel.qtValueRole), Decimal(0)))
             # Обновить дату платежа по умолчанию
-            self.ui.de_paymentdate.setDate(QDate.currentDate())
+            self.ui.de_paymentdate.setDate(self.default_payment_date)
             QTimer.singleShot(100, self.settings_handler.update_min_window_width)
         return True
 
