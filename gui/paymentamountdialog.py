@@ -31,7 +31,8 @@ def delete_payment_confirmed(dbh: DBHandler, info: PaymentInfo, parent: QWidget)
 
 class PaymentAmountDialog(QDialog):
 
-    def __init__(self, db_handler: DBHandler, info: PaymentInfo, new_payment_sum: Decimal | None = None, parent=None):
+    def __init__(self, db_handler: DBHandler, info: PaymentInfo, new_payment_sum: Decimal | None = None, parent=None,
+                 working_date: date | None = None):
         super().__init__(parent)
         self.ui = Ui_PaymentAmountDialog()
         self.ui.setupUi(self)
@@ -39,6 +40,7 @@ class PaymentAmountDialog(QDialog):
 
         self.dbh = db_handler
         self.info = info
+        self.working_date = working_date or date.today()
         self.sign = -1 if info.total_amount < 0 else 1
         self.payment_sign = -1 if info.payment_sum < 0 else 1
 
@@ -100,8 +102,12 @@ class PaymentAmountDialog(QDialog):
             ErrorInfoMessageBox(text, parent=self).exec()
             return
         new_date = self.payment_date()
-        if new_date > date.today() and new_date != self.info.payment_date:
-            text = f"Выбранная дата ({new_date:%d.%m.%Y}) больше текущей даты. Уверены, что хотите продолжить?"
+        if new_date > self.working_date and new_date != self.info.payment_date:
+            if self.working_date == date.today():
+                text = f"Выбранная дата ({new_date:%d.%m.%Y}) больше текущей даты. Уверены, что хотите продолжить?"
+            else:
+                text = (f"Выбранная дата ({new_date:%d.%m.%Y}) больше рабочей даты ({self.working_date:%d.%m.%Y}). "
+                        f"Уверены, что хотите продолжить?")
             if YesNoMessagebox(text, self).exec() == YesNoMessagebox.NO_RETURN_VALUE:
                 return
         if ((new_date, self.payment_sum(), self.total_amount()) !=

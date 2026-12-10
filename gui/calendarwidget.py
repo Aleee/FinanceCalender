@@ -370,6 +370,7 @@ class CalendarWidget(QWidget):
         self.reload_timer.stop()
         days, undated = self.store.calendar_days()
         self.model.set_days(days, self.store.current_date)
+        self.ui.pb_today.setText("Сегодня" if self.store.working_date is None else "Рабочая дата")
         self.ui.pb_month.setText(f"{MONTHS_RU[self.model.month.month() - 1]} {self.model.month.year()}")
         self.ui.pb_undated.setText(f"Без срока: {undated}")
         self.ui.pb_undated.setVisible(undated > 0)

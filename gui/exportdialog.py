@@ -47,6 +47,7 @@ class ExportDialog(QDialog):
         }
         for col, checkbox in self.column_checkboxes.items():
             checkbox.setChecked(self.column_visibility[col])
+        self.ui.chb_todayshare.setText(self.xls_writer.model.column_title(Col.TODAYSHARE))
 
         self.ui.pb_export.clicked.connect(self.export)
         self.ui.pb_cancel.clicked.connect(self.reject)

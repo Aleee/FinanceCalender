@@ -377,7 +377,7 @@ class LiabilityXlsWriter(BaseXlsWriter):
 
     def write(self, export_format: ExportFormat, columns_to_export: list[bool], show_hidden: HiddenDisplayMode) -> bool:
         row_formatting: RowFormatting = self.model.row_formatting
-        current_date_str = date_purestr(QDate().currentDate())
+        current_date_str = date_purestr(self.model.current_date)
 
         default_xls_filename = self._default_file_path(f"ПлатежныйКалендарь_{current_date_str}.xlsx")
         default_pdf_filename = self._default_file_path(f"ПлатежныйКалендарь_{current_date_str}.pdf")
@@ -440,9 +440,9 @@ class LiabilityXlsWriter(BaseXlsWriter):
         try:
             ### ЗАГОЛОВОЧНАЯ ЧАСТЬ ###
             worksheet.merge_range(0, 0, 0, len(columns_to_export) - 1, "ПЛАТЕЖНЫЙ КАЛЕНДАРЬ", f_fileheader1)
-            worksheet.merge_range(1, 0, 1, len(columns_to_export) - 1, f"по состоянию на {date_displstr(QDate().currentDate())}", f_fileheader2)
+            worksheet.merge_range(1, 0, 1, len(columns_to_export) - 1, f"по состоянию на {date_displstr(self.model.current_date)}", f_fileheader2)
             for col in range(len(columns_to_export)):
-                worksheet.write(self.HEADER_ROWS_NUMBER - 1, col, LiabilityTableModel.COLUMN_DATA[col][0])
+                worksheet.write(self.HEADER_ROWS_NUMBER - 1, col, self.model.column_title(col))
             ##########################
 
             ### ОСНОВНАЯ ЧАСТЬ ###

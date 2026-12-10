@@ -22,6 +22,7 @@ th { color: #1f3a5f; }
 <table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 24px; margin-bottom: 10px;"><tr><td style="border-bottom: 1px solid #d9e0e9;" style="border-bottom: 1px solid #d9e0e9;"><h2 id="s2">Что попадает в файл</h2></td></tr></table>
 <p>В файл попадает таблица <strong>в том виде, в каком она на экране</strong>: с учётом фильтров, поиска, сортировки, кнопки «На контроле», срока показа оплаченных платежей, «Заголовков разделов» и «Итого по разделам». Итоги считаются по вошедшим платежам, поэтому перед экспортом проверьте фильтры. Экспорт доступен только в виде «Таблица»: в календаре (<a href="02-main-window.html">раздел 2</a>) кнопка «Экспорт» неактивна.</p>
 <p>Суммы в XLSX записаны числами, их можно складывать в Excel.</p>
+<p>Строка «по состоянию на», имя файла по умолчанию и название столбца «Оплата сегодня» берутся с рабочей даты (<a href="02-main-window.html">раздел 2</a>): при выбранной рабочей дате столбец называется «Оплата на ДД.ММ». Так можно выгрузить календарь на завтра заранее.</p>
 <table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 24px; margin-bottom: 10px;"><tr><td style="border-bottom: 1px solid #d9e0e9;" style="border-bottom: 1px solid #d9e0e9;"><h2 id="s3">Окно «Экспорт в файл»</h2></td></tr></table>
 <p align="center" style="margin-top: 10px; margin-bottom: 4px; line-height: 100%;"><img alt="Окно «Экспорт в файл»" src="images/11-export/dialog.png" /></p>
 <p align="center" style="margin-top: 0px; margin-bottom: 22px; line-height: 100%;"><span style="color: #6b7280; font-size: 9.5pt;"><em>Рис. 33. Окно «Экспорт в файл».</em></span></p>
@@ -79,7 +80,7 @@ th { color: #1f3a5f; }
 <p>⚠️ <strong><font color="#d98a00">Внимание.</font></strong> По умолчанию выбрано «Не включать», поэтому итоги в файле могут быть меньше итогов в таблице: в таблице скрытые платежи видны всегда и входят в итоги.</p>
 </td></tr></table>
 <table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 24px; margin-bottom: 10px;"><tr><td style="border-bottom: 1px solid #d9e0e9;" style="border-bottom: 1px solid #d9e0e9;"><h2 id="s5">Сохранение</h2></td></tr></table>
-<p>После «Экспорт…» программа спрашивает, куда сохранить файл. Имя по умолчанию — «ПлатежныйКалендарь_ДДММГГГГ»; папка — прошлая, а при первом экспорте — <code>export</code> внутри <code>data</code> (<a href="P2-startup-data.html">приложение 2</a>). Существующий файл перезаписывается после подтверждения.</p>
+<p>После «Экспорт…» программа спрашивает, куда сохранить файл. Имя по умолчанию — «ПлатежныйКалендарь_ДДММГГГГ»(дата — рабочая); папка — прошлая, а при первом экспорте — <code>export</code> внутри <code>data</code> (<a href="P2-startup-data.html">приложение 2</a>). Существующий файл перезаписывается после подтверждения.</p>
 <p>После успешного экспорта окно «Экспорт завершен» предлагает открыть файл или папку.</p>
 <p align="center" style="margin-top: 10px; margin-bottom: 4px; line-height: 100%;"><img alt="Окно «Экспорт завершен»" src="images/11-export/success.png" /></p>
 <p align="center" style="margin-top: 0px; margin-bottom: 22px; line-height: 100%;"><span style="color: #6b7280; font-size: 9.5pt;"><em>Рис. 34. Окно «Экспорт завершен».</em></span></p>

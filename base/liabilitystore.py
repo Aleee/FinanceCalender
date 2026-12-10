@@ -61,6 +61,7 @@ class LiabilityStore:
     def __init__(self, db_handler: "DBHandler"):
         self.db_handler = db_handler
         self.current_date: QDate = QDate.currentDate()
+        self.working_date: QDate | None = None
         self.paid_load_months: int | None = None
         self.payment_totals: dict[int, tuple[Decimal, Decimal, str]] = {}
         self.events: dict[int, tuple] = {}
@@ -101,9 +102,15 @@ class LiabilityStore:
     def set_paid_load_months(self, months: int) -> None:
         self.paid_load_months = months
 
+    def set_working_date(self, date: QDate | None) -> None:
+        self.working_date = date
+
     def reload(self) -> bool:
         previous = self.snapshot()
-        current_date = QDate.currentDate()
+        today = QDate.currentDate()
+        if self.working_date is not None and self.working_date <= today:
+            self.working_date = None
+        current_date = self.working_date or today
         payment_totals = self.db_handler.load_payment_totals(current_date)
         threshold = None if self.paid_load_months is None else paid_threshold(current_date, self.paid_load_months)
         events = self.db_handler.load_events(threshold)

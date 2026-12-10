@@ -1128,7 +1128,8 @@ class DBHandler:
         query.prepare(f"SELECT eventid, SUM({cents}), "
                       f"SUM(CASE WHEN paymentdate = ? THEN {cents} ELSE 0 END), "
                       f"MAX(paymentdate) "
-                      f"FROM payment {'' if event_id is None else 'WHERE eventid = ? '}GROUP BY eventid")
+                      f"FROM payment WHERE paymentdate <= ? {'' if event_id is None else 'AND eventid = ? '}GROUP BY eventid")
+        query.addBindValue(date_str(current_date))
         query.addBindValue(date_str(current_date))
         if event_id is not None:
             query.addBindValue(event_id)
@@ -1142,6 +1143,10 @@ class DBHandler:
                                       Decimal(query.value(2) or 0) / 100,
                                       "" if self._is_null(last_date) else str(last_date))
         return totals
+
+    def load_paid_amount(self, event_id: int) -> Decimal | None:
+        totals = self.load_payment_totals(QDate(9999, 12, 31), event_id)
+        return None if totals is None else totals.get(event_id, (Decimal(0),))[0]
 
     def load_events(self, threshold: str | None = None, event_id: int | None = None) -> list[tuple] | None:
         if not self.is_db_connected():

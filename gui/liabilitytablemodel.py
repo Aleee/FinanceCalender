@@ -130,6 +130,20 @@ class LiabilityTableModel(QAbstractTableModel):
     def current_date(self) -> QDate:
         return self.store.current_date
 
+    @property
+    def working_date(self) -> QDate | None:
+        return self.store.working_date
+
+    def column_title(self, column: int) -> str:
+        if column == Col.TODAYSHARE and self.store.working_date is not None:
+            return f"Оплата на {self.store.current_date.toString('dd.MM')}"
+        return self.COLUMN_DATA[column][0]
+
+    def set_working_date(self, date: QDate | None) -> None:
+        self.store.set_working_date(date)
+        self.reload()
+        self.headerDataChanged.emit(Qt.Orientation.Horizontal, Col.TODAYSHARE, Col.TODAYSHARE)
+
     def load_store(self) -> None:
         self.document_titles.clear()
         if self.paid_load_months is not None:
@@ -276,7 +290,7 @@ class LiabilityTableModel(QAbstractTableModel):
     def headerData(self, section: int, orientation: Qt.Orientation, role: int = Qt.ItemDataRole.DisplayRole) -> Any:
         if orientation == Qt.Orientation.Horizontal:
             if role == Qt.ItemDataRole.DisplayRole:
-                return self.COLUMN_DATA[section][0]
+                return self.column_title(section)
             elif role == Qt.ItemDataRole.ToolTipRole:
                 return ""
             elif role == Qt.ItemDataRole.TextAlignmentRole:

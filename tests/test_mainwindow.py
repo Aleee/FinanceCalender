@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QMessageBox
 import base.edition as edition
 import base.paths as paths
 import gui.mainwindow as mainwindowmod
-from base.liability import Col, PaymentType
+from base.liability import Col, FilterFlags, PaymentType
 from base.updater import UpdateChecker
 from base.version import DB_VERSION
 from gui.commonwidgets.messagebox import ErrorInfoMessageBox, YesNoMessagebox
@@ -541,3 +541,92 @@ def test_activating_in_calendar_opens_the_payment_card(storage, make_window, mon
     window.calendar_widget.open_current_event()
 
     assert opened == [{"edit": True}]
+
+
+def test_working_date_shifts_statuses_and_shows_banner(storage, make_window):
+    event_id = add_event(storage, due=day(1))
+    window = make_window()
+    assert window.wdg_workdate_banner.isHidden() and not window.pb_worktoday.isEnabled()
+    window.set_working_date(TODAY.addDays(2))
+    assert window.table_model.working_date == TODAY.addDays(2)
+    assert FilterFlags.DUE in window.liability_store.liabilities[event_id].filter_flags
+    assert not window.wdg_workdate_banner.isHidden() and window.pb_worktoday.isEnabled()
+    assert window.de_workdate.date() == TODAY.addDays(2)
+    assert window.default_payment_date == TODAY.addDays(2)
+    window.reset_working_date()
+    assert window.table_model.working_date is None
+    assert FilterFlags.DUE not in window.liability_store.liabilities[event_id].filter_flags
+    assert window.wdg_workdate_banner.isHidden() and window.de_workdate.date() == TODAY
+
+
+def test_working_date_cannot_be_in_the_past(storage, make_window):
+    window = make_window()
+    assert window.de_workdate.minimumDate() == TODAY
+    window.set_working_date(TODAY.addDays(-3))
+    assert window.table_model.working_date is None
+
+
+def test_next_working_day_button_moves_working_date(storage, make_window):
+    window = make_window()
+    window.pb_nextworkday.click()
+    working_date = window.table_model.working_date
+    assert working_date is not None and working_date > TODAY
+    assert working_date == mainwindowmod.next_working_day(window.db_handler, TODAY.addDays(1))
+
+
+def test_payment_on_working_date_gives_no_warning_and_goes_to_today_share(storage, make_window, answer):
+    event_id = add_event(storage, total="1000.00", due=day(1))
+    window = make_window()
+    window.set_working_date(TODAY.addDays(1))
+    select(window, event_id)
+    assert window.ui.de_paymentdate.date() == TODAY.addDays(1)
+    window.ui.dsb_paymentsum.setValue(1000)
+    assert window.make_new_payment()
+    assert not answer
+    row = window.liability_store.liabilities[event_id]
+    assert row.today_share == Decimal("1000") and row.remain == 0
+    window.reset_working_date()
+    row = window.liability_store.liabilities[event_id]
+    assert row.today_share == 0 and row.remain == Decimal("1000")
+
+
+def test_payment_later_than_working_date_asks_confirmation(storage, make_window, answer):
+    event_id = add_event(storage, total="1000.00", due=day(1))
+    window = make_window()
+    window.set_working_date(TODAY.addDays(1))
+    select(window, event_id)
+    window.ui.de_paymentdate.setDate(TODAY.addDays(3))
+    window.ui.dsb_paymentsum.setValue(100)
+    assert window.make_new_payment()
+    assert len(answer) == 1 and "рабочей даты" in answer[0] and TODAY.addDays(1).toString("dd.MM.yyyy") in answer[0]
+
+
+def test_payment_cannot_exceed_total_with_payments_after_working_date(storage, make_window, errors):
+    event_id = add_event(storage, total="1000.00", due=day(1))
+    add_payment(storage, event_id, day(3), "1000.00")
+    window = make_window()
+    select(window, event_id)
+    window.ui.dsb_paymentsum.setValue(100)
+    assert not window.make_new_payment()
+    assert "превышает остаток" in errors[0]
+
+
+def test_day_change_keeps_future_working_date(storage, make_window):
+    window = make_window()
+    window.set_working_date(TODAY.addDays(2))
+    window.last_real_date = TODAY.addDays(-1)
+    window.refresh_on_date_change()
+    assert window.table_model.working_date == TODAY.addDays(2)
+    assert window.last_real_date == TODAY
+
+
+def test_day_change_resets_working_date_that_became_past(storage, make_window):
+    event_id = add_event(storage, due=day(0))
+    window = make_window()
+    window.set_working_date(TODAY.addDays(1))
+    window.table_model.store.working_date = TODAY.addDays(-1)
+    window.last_real_date = TODAY.addDays(-2)
+    window.refresh_on_date_change()
+    assert window.table_model.working_date is None
+    assert window.wdg_workdate_banner.isHidden()
+    assert FilterFlags.TODAY in window.liability_store.liabilities[event_id].filter_flags

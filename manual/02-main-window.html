@@ -134,7 +134,7 @@ th { color: #1f3a5f; }
 <tbody>
 <tr>
 <td style="border-bottom: 1px solid #d9e0e9;">Красные срок оплаты и остаток</td>
-<td style="border-bottom: 1px solid #d9e0e9;">Платеж <strong>просрочен</strong>: срок оплаты раньше сегодняшнего дня, а платеж считается неоплаченным</td>
+<td style="border-bottom: 1px solid #d9e0e9;">Платеж <strong>просрочен</strong>: срок оплаты раньше сегодняшнего дня(или рабочей даты), а платеж считается неоплаченным</td>
 </tr>
 <tr bgcolor="#f7f9fc">
 <td style="border-bottom: 1px solid #d9e0e9;">Полужирные срок оплаты и остаток</td>
@@ -318,7 +318,7 @@ th { color: #1f3a5f; }
 </tr>
 <tr bgcolor="#f7f9fc">
 <td style="border-bottom: 1px solid #d9e0e9;">Число на синем фоне</td>
-<td style="border-bottom: 1px solid #d9e0e9;">Сегодня</td>
+<td style="border-bottom: 1px solid #d9e0e9;">Сегодняили рабочая дата, если она выбрана (см. ниже «Рабочая дата»)</td>
 </tr>
 <tr>
 <td style="border-bottom: 1px solid #d9e0e9;">«3 пл.» или «1 из 3»</td>
@@ -333,12 +333,19 @@ th { color: #1f3a5f; }
 <p>Справа — платежи выбранного дня: по остатку от большего к меньшему, оплаченные внизу серым. Платеж, выбранный в списке, показывается в панели сведений, а команды «Изменить», «Копия» и «Удалить» работают с ним, как в таблице; двойной щелчок или <strong>Enter</strong> открывает платеж на редактирование.</p>
 <ul>
 <li>«Просрочено: N на X» — сколько платежей просрочено и на какую сумму остатка. Щелчок переходит к следующему дню с просрочкой, после последнего — снова к первому.</li>
-<li>Месяц переключают стрелки и <strong>Ctrl+←</strong> / <strong>Ctrl+→</strong>, «Сегодня» возвращает к текущему дню.</li>
+<li>Месяц переключают стрелки и <strong>Ctrl+←</strong> / <strong>Ctrl+→</strong>, «Сегодня» возвращает к текущему дню(при выбранной рабочей дате кнопка называется «Рабочая дата» и возвращает к ней).</li>
 </ul>
 <table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 6px; margin-bottom: 18px;"><tr><td width="5" bgcolor="#d98a00"></td><td bgcolor="#fff6e3" style="padding: 10px 16px 0px 16px;">
 <p>⚠️ <strong><font color="#d98a00">Внимание.</font></strong> В календаре не действуют фильтры «СРОК ОПЛАТЫ» и «ПЕРИОД»: их заголовки на боковой панели серые, а оплаченные платежи видны всегда (иначе сетка показывала бы только один срок). Остальные фильтры и поиск, а также «На контроле», работают. «Экспорт» в календаре недоступен: вернитесь в таблицу.</p>
 </td></tr></table>
-<table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 24px; margin-bottom: 10px;"><tr><td style="border-bottom: 1px solid #d9e0e9;" style="border-bottom: 1px solid #d9e0e9;"><h2 id="s15">Панель сведений</h2></td></tr></table>
+<table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 24px; margin-bottom: 10px;"><tr><td style="border-bottom: 1px solid #d9e0e9;" style="border-bottom: 1px solid #d9e0e9;"><h2 id="s15">Рабочая дата</h2></td></tr></table>
+<p>По умолчанию всё «сегодняшнее» считается от сегодняшнего дня. Чтобы подготовить оплаты заранее (вечером накануне, в субботу перед понедельником), выберите <strong>рабочую дату</strong>: любой день, начиная с сегодняшнего. Выбор находится слева в строке состояния: поле даты, кнопка «Следующий рабочий день» (ближайший рабочий день после сегодняшнего с учётом выходных и праздников из календаря программы, <a href="07-payment-terms.html">раздел 7</a>) и кнопка «Сегодня». Пока рабочая дата не равна сегодняшней, над таблицей виден жёлтый баннер с кнопкой «Вернуться к сегодняшней дате».</p>
+<p>От рабочей даты считаются: просрочка и фильтры «СРОК ОПЛАТЫ» («Просроченные», «Сегодня», «На этой неделе», «В этом месяце»), цвета строк, остаток платежа, столбец и флажок «Оплата сегодня» (при рабочей дате столбец называется «Оплата на ДД.ММ»), срок показа оплаченных платежей, подсветка и статусы дней в календаре, строка «по состоянию на» и имя файла при экспорте (<a href="11-export.html">раздел 11</a>), а также дата оплаты по умолчанию (<a href="04-payment.html">раздел 4</a>).</p>
+<p>В остатке учитываются только оплаты с датой <strong>не позже рабочей даты</strong>. Оплата с более поздней датой остаётся в истории оплат, но остаток не уменьшает: платеж, оплаченный на всю сумму датой после рабочей даты, считается неоплаченным, пока эта дата не наступит.</p>
+<table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 6px; margin-bottom: 18px;"><tr><td width="5" bgcolor="#d98a00"></td><td bgcolor="#fff6e3" style="padding: 10px 16px 0px 16px;">
+<p>⚠️ <strong><font color="#d98a00">Внимание.</font></strong> Рабочая дата нигде не сохраняется: при каждом запуске она равна сегодняшнему дню. Если выбранная дата стала прошедшей (программа открыта с субботы до вторника), программа сама возвращается к сегодняшней. Данные рабочая дата не меняет; по реальной дате по-прежнему работают проверки в окне платежа, дата ввода оплаты, отчёты, ежемесячные платежи и синхронизация.</p>
+</td></tr></table>
+<table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 24px; margin-bottom: 10px;"><tr><td style="border-bottom: 1px solid #d9e0e9;" style="border-bottom: 1px solid #d9e0e9;"><h2 id="s16">Панель сведений</h2></td></tr></table>
 <p align="center" style="margin-top: 10px; margin-bottom: 4px; line-height: 100%;"><img alt="Панель сведений о выбранном платеже" src="images/03-main-window/info-panel.png" /></p>
 <p align="center" style="margin-top: 0px; margin-bottom: 22px; line-height: 100%;"><span style="color: #6b7280; font-size: 9.5pt;"><em>Рис. 9. Панель сведений. 1 — сведения о платеже и заметки; 2 — история оплат; 3 — блок внесения оплаты.</em></span></p>
 <p>Панель состоит из трёх частей.</p>
@@ -380,7 +387,7 @@ th { color: #1f3a5f; }
 <p>Заметку можно писать прямо в панели; она сохраняется сама, когда вы переходите в другое поле или выбираете другой платеж (можно и сразу, <strong>Ctrl+S</strong>).</p>
 <p><strong>История оплат (2):</strong> оплаты платежа с датой и суммой.</p>
 <p><strong>Внесение оплаты (3):</strong> дата, сумма, кнопки «Оплатить», «Изменить» и «Удалить»; по умолчанию — сегодня и остаток платежа (<a href="04-payment.html">раздел 4</a>).</p>
-<table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 24px; margin-bottom: 10px;"><tr><td style="border-bottom: 1px solid #d9e0e9;" style="border-bottom: 1px solid #d9e0e9;"><h2 id="s16">Строка состояния</h2></td></tr></table>
+<table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 24px; margin-bottom: 10px;"><tr><td style="border-bottom: 1px solid #d9e0e9;" style="border-bottom: 1px solid #d9e0e9;"><h2 id="s17">Строка состояния</h2></td></tr></table>
 <table width="100%" cellspacing="0" cellpadding="8" style="border-collapse: collapse; margin-top: 18px; margin-bottom: 18px;">
 <thead>
 <tr>
@@ -415,8 +422,8 @@ th { color: #1f3a5f; }
 </tr>
 </tbody>
 </table>
-<p>Слева на несколько секунд может появиться сообщение «Не удалось связаться с сервером синхронизации. Повторим попытку через … с (осталось попыток: …)»: программа повторит синхронизацию сама.</p>
-<table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 24px; margin-bottom: 10px;"><tr><td style="border-bottom: 1px solid #d9e0e9;" style="border-bottom: 1px solid #d9e0e9;"><h2 id="s17">Если что-то пошло не так</h2></td></tr></table>
+<p>Слева в строке состояния находится выбор рабочей даты (см. «Рабочая дата» выше). Слева на несколько секунд может появиться сообщение «Не удалось связаться с сервером синхронизации. Повторим попытку через … с (осталось попыток: …)»: программа повторит синхронизацию сама.</p>
+<table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 24px; margin-bottom: 10px;"><tr><td style="border-bottom: 1px solid #d9e0e9;" style="border-bottom: 1px solid #d9e0e9;"><h2 id="s18">Если что-то пошло не так</h2></td></tr></table>
 <table width="100%" cellspacing="0" cellpadding="8" style="border-collapse: collapse; margin-top: 18px; margin-bottom: 18px;">
 <thead>
 <tr>

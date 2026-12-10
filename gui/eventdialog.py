@@ -344,8 +344,11 @@ class EventDialog(QDialog):
             self.ui.pb_accept.setText("Сохранить")
             # Сохранение значений, которые не будут напрямую редактироваться
             self.non_editable_values["id"] = self.index.siblingAtColumn(Col.ID).data(LiabilityTableModel.qtValueRole)
-            self.non_editable_values["paidamount"] = (self.index.siblingAtColumn(Col.TOTALAMOUNT).data(LiabilityTableModel.qtValueRole)
-                                                      - self.index.siblingAtColumn(Col.REMAINAMOUNT).data(LiabilityTableModel.qtValueRole))
+            paid_amount = self.dbh.load_paid_amount(self.non_editable_values["id"])
+            if paid_amount is None:
+                paid_amount = (self.index.siblingAtColumn(Col.TOTALAMOUNT).data(LiabilityTableModel.qtValueRole)
+                               - self.index.siblingAtColumn(Col.REMAINAMOUNT).data(LiabilityTableModel.qtValueRole))
+            self.non_editable_values["paidamount"] = paid_amount
             self.non_editable_values["featured"] = self.index.siblingAtColumn(Col.FEATURED).data(LiabilityTableModel.qtValueRole)
             self.non_editable_values["totalamount"] = self.index.siblingAtColumn(Col.TOTALAMOUNT).data(LiabilityTableModel.dbValueRole)
 

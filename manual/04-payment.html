@@ -40,7 +40,7 @@ th { color: #1f3a5f; }
 <tr bgcolor="#f7f9fc">
 <td style="border-bottom: 1px solid #d9e0e9;">2</td>
 <td style="border-bottom: 1px solid #d9e0e9;">Поле даты (над ним подпись «Дата и сумма»)</td>
-<td style="border-bottom: 1px solid #d9e0e9;">Дата оплаты; по умолчанию сегодня</td>
+<td style="border-bottom: 1px solid #d9e0e9;">Дата оплаты; по умолчанию рабочая дата (обычно сегодняшняя, <a href="02-main-window.html">раздел 2</a>)</td>
 </tr>
 <tr>
 <td style="border-bottom: 1px solid #d9e0e9;">3</td>
@@ -75,7 +75,7 @@ th { color: #1f3a5f; }
 <table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 24px; margin-bottom: 10px;"><tr><td style="border-bottom: 1px solid #d9e0e9;" style="border-bottom: 1px solid #d9e0e9;"><h2 id="s3">Частичная оплата</h2></td></tr></table>
 <p>Каждую часть вносите отдельной оплатой; остаток уменьшается на её сумму (пример — в <a href="01-about.html">разделе 1</a>).</p>
 <table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 24px; margin-bottom: 10px;"><tr><td style="border-bottom: 1px solid #d9e0e9;" style="border-bottom: 1px solid #d9e0e9;"><h2 id="s4">Оплата больше остатка</h2></td></tr></table>
-<p>Оплату больше остатка внести нельзя: программа покажет сообщение «Сумма оплаты (…) превышает остаток задолженности (…)». Если заплатили действительно больше, сначала увеличьте общую сумму платежа в окне редактирования (<a href="03-event-dialog.html">раздел 3</a>).</p>
+<p>Оплату больше остатка внести нельзя: программа покажет сообщение «Сумма оплаты (…) превышает остаток задолженности (…)». Если заплатили действительно больше, сначала увеличьте общую сумму платежа в окне редактирования (<a href="03-event-dialog.html">раздел 3</a>).Остаток для этой проверки считается по всем оплатам платежа, в том числе внесённым с датой позже рабочей.</p>
 <table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 24px; margin-bottom: 10px;"><tr><td style="border-bottom: 1px solid #d9e0e9;" style="border-bottom: 1px solid #d9e0e9;"><h2 id="s5">Возврат части оплаты</h2></td></tr></table>
 <p>Если вам вернули часть уплаченных денег, внесите оплату со знаком «минус», например «-300,00»: остаток вырастет на эту сумму.</p>
 <p>Общая сумма платежа при этом <strong>не меняется</strong>; при необходимости исправьте её в окне редактирования (<a href="03-event-dialog.html">раздел 3</a>).</p>
@@ -84,7 +84,7 @@ th { color: #1f3a5f; }
 <p>⚠️ <strong><font color="#d98a00">Внимание.</font></strong> После возврата остаток становится больше нуля, поэтому платеж снова считается неоплаченным и, если срок оплаты прошёл, показывается как просроченный.</p>
 </td></tr></table>
 <table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 24px; margin-bottom: 10px;"><tr><td style="border-bottom: 1px solid #d9e0e9;" style="border-bottom: 1px solid #d9e0e9;"><h2 id="s6">Оплата с будущей датой</h2></td></tr></table>
-<p>Оплата с датой позже сегодняшней вносится после подтверждения; остаток уменьшится сразу, а не в день оплаты.</p>
+<p>Оплата с датой позже рабочей даты (по умолчанию сегодняшней) вносится после подтверждения. Пока рабочая дата не дойдёт до дня оплаты, остаток и «Оплата сегодня» она не меняет, а платеж остаётся среди неоплаченных. Чтобы подготовить оплаты на завтра, выберите это число рабочей датой (<a href="02-main-window.html">раздел 2</a>) и вносите оплаты на неё.</p>
 <table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 24px; margin-bottom: 10px;"><tr><td style="border-bottom: 1px solid #d9e0e9;" style="border-bottom: 1px solid #d9e0e9;"><h2 id="s7">Изменение оплаты</h2></td></tr></table>
 <p>Окно «Изменение оплаты» (рис. 28 в <a href="09-statement-matching.html">разделе 9</a>): меняются дата и сумма оплаты.</p>
 <ul>
@@ -125,13 +125,13 @@ th { color: #1f3a5f; }
 <td style="border-bottom: 1px solid #d9e0e9;">Платеж сразу исчезает из «Все неоплаченные» и появляется в «Оплаченные»</td>
 </tr>
 <tr bgcolor="#f7f9fc">
-<td style="border-bottom: 1px solid #d9e0e9;">Всю сумму, датой <strong>в будущем</strong></td>
-<td style="border-bottom: 1px solid #d9e0e9;">Ноль</td>
-<td style="border-bottom: 1px solid #d9e0e9;">Платеж считается оплаченным сразу и виден в «Оплаченные»</td>
+<td style="border-bottom: 1px solid #d9e0e9;">Всю сумму, датой <strong>позже рабочей даты</strong></td>
+<td style="border-bottom: 1px solid #d9e0e9;">Не меняется до этой даты</td>
+<td style="border-bottom: 1px solid #d9e0e9;">Платеж остаётся среди неоплаченных. Когда рабочая дата дойдёт до даты оплаты, он ведёт себя как при оплате «датой сегодня»</td>
 </tr>
 </tbody>
 </table>
-<p>В столбец «Оплата сегодня» (<a href="02-main-window.html">раздел 2</a>) и во флажок «ОПЛАТА СЕГОДНЯ» (<a href="05-filters.html">раздел 5</a>) попадают только оплаты с датой сегодня; оплата, внесённая сегодня вчерашней датой, не учитывается.</p>
+<p>В столбец «Оплата сегодня» (<a href="02-main-window.html">раздел 2</a>) и во флажок «ОПЛАТА СЕГОДНЯ» (<a href="05-filters.html">раздел 5</a>) попадают только оплаты с датой сегодня(при выбранной рабочей дате — с рабочей датой); оплата, внесённая сегодня вчерашней датой, не учитывается.</p>
 <table width="100%" cellspacing="0" cellpadding="0" style="margin-top: 24px; margin-bottom: 10px;"><tr><td style="border-bottom: 1px solid #d9e0e9;" style="border-bottom: 1px solid #d9e0e9;"><h2 id="s10">История изменений платежа</h2></td></tr></table>
 <p>Программа записывает, кто и когда добавил, изменил или удалил платеж и его оплаты. Если значение платежа изменилось неожиданно, история покажет, что именно и кто поменял.</p>
 <p>Выберите платеж в таблице и нажмите правой кнопкой мыши «История изменений» либо <strong>Ctrl+Shift+H</strong> (последним вы должны были щёлкнуть по таблице платежей). Окно открывается и в версии для просмотра.</p>

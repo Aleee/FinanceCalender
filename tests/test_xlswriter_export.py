@@ -104,6 +104,46 @@ def test_export_contains_rows_and_numeric_amounts(db_file, writer, tmp_path, dia
     assert all(isinstance(value, float) for value in amounts)
 
 
+def test_export_uses_today_in_header_and_file_name(db_file, writer, tmp_path, dialogs, monkeypatch):
+    add_event(db_file)
+    proposed: list[str] = []
+    monkeypatch.setattr(QFileDialog, "getSaveFileName",
+                        lambda parent, caption, name, *args: proposed.append(name) or (str(tmp_path / "out.xlsx"), ""))
+    writer.model.reload()
+    assert writer.write(ExportFormat.XLSX, all_columns(), HiddenDisplayMode.NONE)
+    cells = read_sheet(tmp_path / "out.xlsx")
+    today = QDate.currentDate()
+    assert cells[(1, 0)] == f"по состоянию на {today.toString('dd.MM.yyyy')}"
+    assert cells[(HEADER_ROWS - 1, Col.TODAYSHARE)] == "Оплата сегодня"
+    assert today.toString("ddMMyyyy") in proposed[0]
+
+
+def test_export_uses_working_date_in_header_and_file_name(db_file, writer, tmp_path, dialogs, monkeypatch):
+    add_event(db_file)
+    proposed: list[str] = []
+    monkeypatch.setattr(QFileDialog, "getSaveFileName",
+                        lambda parent, caption, name, *args: proposed.append(name) or (str(tmp_path / "out.xlsx"), ""))
+    working = QDate.currentDate().addDays(3)
+    writer.model.set_working_date(working)
+    assert writer.write(ExportFormat.XLSX, all_columns(), HiddenDisplayMode.NONE)
+    cells = read_sheet(tmp_path / "out.xlsx")
+    assert cells[(1, 0)] == f"по состоянию на {working.toString('dd.MM.yyyy')}"
+    assert cells[(HEADER_ROWS - 1, Col.TODAYSHARE)] == f"Оплата на {working.toString('dd.MM')}"
+    assert working.toString("ddMMyyyy") in proposed[0]
+
+
+def test_pdf_export_uses_working_date_in_file_name(db_file, writer, tmp_path, dialogs, monkeypatch):
+    add_event(db_file)
+    proposed: list[str] = []
+    monkeypatch.setattr(QFileDialog, "getSaveFileName",
+                        lambda parent, caption, name, *args: proposed.append(name) or (str(tmp_path / "out.pdf"), ""))
+    monkeypatch.setattr(xlsmod, "get_pdf_converter", lambda: FakeConverter())
+    working = QDate.currentDate().addDays(3)
+    writer.model.set_working_date(working)
+    assert writer.write(ExportFormat.PDF, all_columns(), HiddenDisplayMode.NONE)
+    assert working.toString("ddMMyyyy") in proposed[0] and proposed[0].endswith(".pdf")
+
+
 @pytest.mark.parametrize("text", ["=1+1", "+SUM(A1)", "@cmd", "http://example.com/x"])
 def test_dangerous_text_is_written_as_plain_string(db_file, writer, tmp_path, dialogs, text):
     add_event(db_file, receiver=text)

@@ -7,7 +7,8 @@ import lovely_logger as log
 from PySide6.QtCore import QEvent, QModelIndex, Qt, QDate, QItemSelectionModel, QDateTime, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon, QKeySequence, QPalette, QShortcut
 from PySide6.QtSql import QSqlTableModel
-from PySide6.QtWidgets import QApplication, QMainWindow, QDialog, QLabel, QMenu, QStyle, QWidget, QListView, QToolButton
+from PySide6.QtWidgets import (QApplication, QDateEdit, QFrame, QHBoxLayout, QMainWindow, QDialog, QLabel, QMenu, QStyle, QWidget,
+                               QListView, QPushButton, QToolButton)
 
 from base.backup import clean_backup_folder, clean_service_copies, save_backup
 from base.changelog import build_operations
@@ -17,9 +18,10 @@ from base.date import date_displstr, date_str
 from base.edition import is_viewer
 from base.dbhandler import DBHandler
 from base.colors import (COLOR_ACCENT_BG, COLOR_ACCENT_BORDER, COLOR_BORDER, COLOR_DANGER, COLOR_MUTED, COLOR_OK, COLOR_SELECTION,
-                         COLOR_SUBTLE_BG, COLOR_WARNING)
+                         COLOR_SUBTLE_BG, COLOR_WARNING, COLOR_WARNING_BG)
 from base.formatting import dec_strcommaspace
 from base.monthly import MonthlyEntry, build_monthly_template
+from base.paymentdate import next_working_day
 from base.payment import PaymentField
 from base.sync import (MasterInfo, MasterInfoError, NetworkError, SyncAction, SyncCancelledError, SyncChannel, SyncError, SyncParams,
                        SyncReport, read_local_state, set_stage_listener, synchronize)
@@ -108,6 +110,7 @@ class MainWindow(QMainWindow):
         self.ui.de_paymentdate.blockSignals(True)
         self.default_payment_date: QDate = QDate.currentDate()
         self.ui.de_paymentdate.blockSignals(False)
+        self.last_real_date: QDate = QDate.currentDate()
 
         # Загрузка данных из БД: проверка файла, восстановление при необходимости, подключение
         self._load_database()
@@ -120,6 +123,9 @@ class MainWindow(QMainWindow):
 
         # Строка состояния
         self._init_statusbar()
+
+        # Рабочая дата: выбор в строке состояния и плашка над таблицей
+        self._init_working_date()
 
         # Кнопка синхронизации в правой части тулбара
         self._init_toolbar_sync()
@@ -512,6 +518,85 @@ class MainWindow(QMainWindow):
         self.ui.statusBar.addPermanentWidget(self.spacer)
         self.update_sync_statusbar()
         self.set_backup_status("")
+
+    def _init_working_date(self) -> None:
+        today: QDate = QDate.currentDate()
+        self.de_workdate = QDateEdit(today)
+        self.de_workdate.setDisplayFormat("dd.MM.yyyy")
+        self.de_workdate.setCalendarPopup(True)
+        self.de_workdate.setMinimumDate(today)
+        self.de_workdate.setToolTip("Дата, на которую считаются сроки, остаток и «Оплата сегодня». Не раньше сегодняшнего дня")
+        self.pb_nextworkday = QToolButton()
+        self.pb_nextworkday.setText("Следующий рабочий день")
+        self.pb_nextworkday.setToolTip("Ближайший рабочий день после сегодняшнего с учётом выходных и праздников")
+        self.pb_worktoday = QToolButton()
+        self.pb_worktoday.setText("Сегодня")
+        self.pb_worktoday.setToolTip("Вернуть рабочую дату на сегодняшний день")
+        self.wdg_workdate = QWidget()
+        layout = QHBoxLayout(self.wdg_workdate)
+        layout.setContentsMargins(6, 0, 0, 0)
+        layout.addWidget(QLabel("Рабочая дата:"))
+        layout.addWidget(self.de_workdate)
+        layout.addWidget(self.pb_nextworkday)
+        layout.addWidget(self.pb_worktoday)
+        self.ui.statusBar.addWidget(self.wdg_workdate)
+
+        self.wdg_workdate_banner = QFrame()
+        self.wdg_workdate_banner.setObjectName("wdg_workdate_banner")
+        self.wdg_workdate_banner.setStyleSheet(
+            f"QFrame#wdg_workdate_banner {{ background-color: {COLOR_WARNING_BG}; border: 1px solid {COLOR_WARNING}; "
+            f"border-radius: 3px; }} QLabel {{ color: {COLOR_WARNING}; font-weight: bold; }}")
+        banner_layout = QHBoxLayout(self.wdg_workdate_banner)
+        banner_layout.setContentsMargins(9, 2, 9, 2)
+        self.la_workdate_banner = QLabel()
+        pb_banner_reset = QPushButton("Вернуться к сегодняшней дате")
+        pb_banner_reset.setCursor(Qt.CursorShape.PointingHandCursor)
+        banner_layout.addWidget(self.la_workdate_banner)
+        banner_layout.addStretch()
+        banner_layout.addWidget(pb_banner_reset)
+        self.ui.gridLayout.removeWidget(self.ui.spl_main)
+        self.ui.gridLayout.addWidget(self.wdg_workdate_banner, 0, 0)
+        self.ui.gridLayout.addWidget(self.ui.spl_main, 1, 0)
+        self.ui.gridLayout.setRowStretch(1, 1)
+
+        self.de_workdate.dateChanged.connect(self.set_working_date)
+        self.pb_nextworkday.clicked.connect(self.go_to_next_working_day)
+        self.pb_worktoday.clicked.connect(self.reset_working_date)
+        pb_banner_reset.clicked.connect(self.reset_working_date)
+        self.update_working_date_widgets()
+
+    def update_working_date_widgets(self) -> None:
+        today: QDate = QDate.currentDate()
+        working_date: QDate | None = self.table_model.working_date
+        self.de_workdate.blockSignals(True)
+        self.de_workdate.setMinimumDate(today)
+        self.de_workdate.setDate(working_date or today)
+        self.de_workdate.blockSignals(False)
+        self.pb_worktoday.setEnabled(working_date is not None)
+        self.wdg_workdate_banner.setVisible(working_date is not None)
+        if working_date is not None:
+            self.la_workdate_banner.setText(f"Работа на {date_displstr(working_date)} (не сегодня): "
+                                            f"сроки, остатки и «Оплата на {working_date.toString('dd.MM')}» считаются на эту дату")
+
+    def set_working_date(self, new_date: QDate) -> None:
+        today: QDate = QDate.currentDate()
+        working_date: QDate | None = new_date if new_date > today else None
+        if working_date == self.table_model.working_date:
+            self.update_working_date_widgets()
+            return
+        self.save_note()
+        self.table_model.set_working_date(working_date)
+        self.default_payment_date = working_date or today
+        self.update_working_date_widgets()
+        self.update_filters_and_select()
+        self.on_currentevent_change()
+        self.calendar_widget.show_date(self.liability_store.current_date)
+
+    def go_to_next_working_day(self) -> None:
+        self.set_working_date(next_working_day(self.db_handler, QDate.currentDate().addDays(1)))
+
+    def reset_working_date(self) -> None:
+        self.set_working_date(QDate.currentDate())
 
     def update_sync_statusbar(self) -> None:
         is_visible: bool = self.settings_handler.sync_enabled() and self.sync_succeeded_at.isValid()
@@ -951,10 +1036,18 @@ class MainWindow(QMainWindow):
         self.on_currentevent_change()
 
     def refresh_on_date_change(self) -> None:
-        if QDate.currentDate() == self.table_model.current_date or QApplication.activeModalWidget() is not None:
+        today: QDate = QDate.currentDate()
+        if today == self.last_real_date or QApplication.activeModalWidget() is not None:
+            return
+        self.last_real_date = today
+        working_date: QDate | None = self.table_model.working_date
+        if working_date is not None and working_date > today:
+            self.update_working_date_widgets()
             return
         self.save_note()
-        self.table_model.reload()
+        self.table_model.set_working_date(None)
+        self.default_payment_date = today
+        self.update_working_date_widgets()
         self.update_filters_and_select()
         self.on_currentevent_change()
 
@@ -1393,6 +1486,10 @@ class MainWindow(QMainWindow):
             return False
         total = self.current_data(Col.TOTALAMOUNT, LiabilityTableModel.qtValueRole)
         remain = self.current_data(Col.REMAINAMOUNT, LiabilityTableModel.qtValueRole)
+        event_id = self.current_data(Col.ID, LiabilityTableModel.qtValueRole)
+        paid_amount = self.db_handler.load_paid_amount(event_id)
+        if paid_amount is not None:
+            remain = total - paid_amount
         sign = -1 if total < 0 else 1
         paid = total - remain
         if sign * (paid + amount) < 0:
@@ -1401,8 +1498,14 @@ class MainWindow(QMainWindow):
         if sign * amount > sign * remain:
             ErrorInfoMessageBox(f"Сумма оплаты ({dec_strcommaspace(abs(amount))}) превышает остаток задолженности ({dec_strcommaspace(abs(remain))})", parent=self).exec()
             return False
-        if date > QDate.currentDate():
-            msg_box = YesNoMessagebox(f"Выбранная дата ({date_displstr(date)}) больше текущей даты. Уверены, что хотите продолжить?", self)
+        working_date: QDate = self.liability_store.current_date
+        if date > working_date:
+            if self.table_model.working_date is None:
+                text = f"Выбранная дата ({date_displstr(date)}) больше текущей даты. Уверены, что хотите продолжить?"
+            else:
+                text = (f"Выбранная дата ({date_displstr(date)}) больше рабочей даты ({date_displstr(working_date)}). "
+                        f"Уверены, что хотите продолжить?")
+            msg_box = YesNoMessagebox(text, self)
             if msg_box.exec() == YesNoMessagebox.NO_RETURN_VALUE:
                 return False
         if self.payment_model.append_row([self.current_data(Col.ID),
@@ -1709,7 +1812,8 @@ class MainWindow(QMainWindow):
         if info is None:
             ErrorInfoMessageBox("Не удалось прочитать платеж для этой оплаты (подробности см. в логе)", parent=parent).exec()
             return False
-        return run_dialog(PaymentAmountDialog(self.db_handler, info, new_amount, parent)) == QDialog.DialogCode.Accepted
+        return run_dialog(PaymentAmountDialog(self.db_handler, info, new_amount, parent,
+                                                self.liability_store.current_date.toPython())) == QDialog.DialogCode.Accepted
 
     def open_export_dialog(self) -> bool:
         if self.table_model.rowCount() == 0:

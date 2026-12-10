@@ -201,6 +201,135 @@ def test_date_flags(db_file, open_models, offset, expected, absent):
     assert not flags & absent
 
 
+def offset_of_weekday(weekday: int) -> int:
+    return next(offset for offset in range(1, 8) if TODAY.addDays(offset).dayOfWeek() == weekday)
+
+
+def test_future_payment_does_not_reduce_remain_or_make_row_paid(models):
+    event_id = add_event(models.path, total="500.00", due=day(1))
+    add_payment(models.path, event_id, day(3), "500.00")
+    reload(models)
+    assert models.value(event_id, Col.REMAINAMOUNT) == Decimal("500.00")
+    assert models.value(event_id, Col.TODAYSHARE) == Decimal(0)
+    assert models.value(event_id, Col.LASTPAYMENTDATE) == ""
+    assert models.value(event_id, Col.FILTERFLAGS) & FilterFlags.NOTPAID
+    assert event_id in models.visible()
+
+
+def test_working_date_counts_payments_up_to_itself(models):
+    event_id = add_event(models.path, total="500.00", due=day(2))
+    add_payment(models.path, event_id, day(1), "100.00")
+    add_payment(models.path, event_id, day(2), "150.00")
+    add_payment(models.path, event_id, day(4), "250.00")
+    reload(models)
+    assert models.value(event_id, Col.REMAINAMOUNT) == Decimal("500.00")
+
+    models.table.set_working_date(TODAY.addDays(1))
+    assert models.value(event_id, Col.REMAINAMOUNT) == Decimal("400.00")
+    assert models.value(event_id, Col.TODAYSHARE) == Decimal("100.00")
+
+    models.table.set_working_date(TODAY.addDays(2))
+    assert models.value(event_id, Col.REMAINAMOUNT) == Decimal("250.00")
+    assert models.value(event_id, Col.TODAYSHARE) == Decimal("150.00")
+    assert models.value(event_id, Col.LASTPAYMENTDATE) == day(2)
+
+    models.table.set_working_date(TODAY.addDays(4))
+    assert models.value(event_id, Col.REMAINAMOUNT) == Decimal(0)
+    assert models.value(event_id, Col.TODAYSHARE) == Decimal("250.00")
+    flags = models.value(event_id, Col.FILTERFLAGS)
+    assert FilterFlags.NOTPAID in flags and FilterFlags.PAID not in flags
+
+
+def test_full_payment_on_working_date_is_not_paid_until_next_day(models):
+    event_id = add_event(models.path, total="300.00", due=day(1))
+    add_payment(models.path, event_id, day(1), "300.00")
+    reload(models)
+    assert models.value(event_id, Col.FILTERFLAGS) & FilterFlags.NOTPAID
+
+    models.table.set_working_date(TODAY.addDays(1))
+    flags = models.value(event_id, Col.FILTERFLAGS)
+    assert models.value(event_id, Col.TODAYSHARE) == Decimal("300.00")
+    assert FilterFlags.NOTPAID in flags and FilterFlags.PAID not in flags and FilterFlags.TODAY in flags
+
+    models.table.set_working_date(TODAY.addDays(2))
+    assert models.value(event_id, Col.FILTERFLAGS) == FilterFlags.PAID
+
+
+def test_working_date_shifts_due_and_today_flags(models):
+    earlier = add_event(models.path, due=day(1))
+    same = add_event(models.path, due=day(2))
+    later = add_event(models.path, due=day(3))
+    reload(models)
+    models.table.set_working_date(TODAY.addDays(2))
+    assert models.value(earlier, Col.FILTERFLAGS) & FilterFlags.DUE
+    assert models.value(same, Col.FILTERFLAGS) & FilterFlags.TODAY
+    assert not models.value(same, Col.FILTERFLAGS) & FilterFlags.DUE
+    assert not models.value(later, Col.FILTERFLAGS) & (FilterFlags.DUE | FilterFlags.TODAY)
+
+
+def test_week_flag_follows_working_date(models):
+    saturday = offset_of_weekday(6)
+    monday = saturday + 2
+    sunday_due = add_event(models.path, due=day(saturday + 1))
+    monday_due = add_event(models.path, due=day(monday))
+    next_sunday_due = add_event(models.path, due=day(monday + 6))
+    reload(models)
+
+    models.table.set_working_date(TODAY.addDays(saturday))
+    assert models.value(sunday_due, Col.FILTERFLAGS) & FilterFlags.WEEK
+    assert not models.value(monday_due, Col.FILTERFLAGS) & FilterFlags.WEEK
+
+    models.table.set_working_date(TODAY.addDays(monday))
+    assert models.value(monday_due, Col.FILTERFLAGS) & FilterFlags.WEEK
+    assert models.value(next_sunday_due, Col.FILTERFLAGS) & FilterFlags.WEEK
+
+
+def test_resetting_working_date_restores_original_values(models):
+    event_id = add_event(models.path, total="800.00", due=day(1))
+    add_payment(models.path, event_id, day(0), "100.00")
+    add_payment(models.path, event_id, day(2), "200.00")
+    reload(models)
+    before = [models.value(event_id, column) for column in (Col.REMAINAMOUNT, Col.TODAYSHARE, Col.LASTPAYMENTDATE, Col.FILTERFLAGS)]
+
+    models.table.set_working_date(TODAY.addDays(2))
+    assert models.value(event_id, Col.REMAINAMOUNT) == Decimal("500.00")
+    models.table.set_working_date(None)
+    assert [models.value(event_id, column) for column in (Col.REMAINAMOUNT, Col.TODAYSHARE, Col.LASTPAYMENTDATE, Col.FILTERFLAGS)] == before
+    assert models.store.current_date == TODAY
+
+
+def test_working_date_in_the_past_falls_back_to_today(models):
+    add_event(models.path)
+    reload(models)
+    models.table.set_working_date(TODAY.addDays(-1))
+    assert models.store.working_date is None
+    assert models.store.current_date == TODAY
+
+
+def test_refresh_event_uses_working_date(models):
+    event_id = add_event(models.path, total="500.00", due=day(1))
+    reload(models)
+    models.table.set_working_date(TODAY.addDays(1))
+    add_payment(models.path, event_id, day(1), "200.00")
+    add_payment(models.path, event_id, day(5), "300.00")
+    models.table.refresh_event(event_id)
+    assert models.value(event_id, Col.REMAINAMOUNT) == Decimal("300.00")
+    assert models.value(event_id, Col.TODAYSHARE) == Decimal("200.00")
+    run_sql(models.path, "DELETE FROM payment WHERE eventid = ? AND paymentdate = ?", event_id, day(1))
+    models.table.refresh_event(event_id)
+    assert models.value(event_id, Col.REMAINAMOUNT) == Decimal("500.00")
+    assert models.value(event_id, Col.LASTPAYMENTDATE) == ""
+
+
+def test_today_share_header_shows_working_date(models):
+    assert models.table.headerData(Col.TODAYSHARE, Qt.Orientation.Horizontal) == "Оплата сегодня"
+    working = TODAY.addDays(3)
+    models.table.set_working_date(working)
+    assert models.table.headerData(Col.TODAYSHARE, Qt.Orientation.Horizontal) == f"Оплата на {working.toString('dd.MM')}"
+    models.table.set_working_date(None)
+    assert models.table.headerData(Col.TODAYSHARE, Qt.Orientation.Horizontal) == "Оплата сегодня"
+
+
 def test_adding_and_deleting_payment(models):
     event_id = add_event(models.path, total="800.00", due=day(-1))
     reload(models)
